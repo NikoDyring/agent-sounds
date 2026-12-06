@@ -66,7 +66,10 @@ export default function activate(orca: OrcaWorkerApi): void {
     let hostId = 'local'
     if (workspaceId) {
       const { workspaces } = await orca.host.call('workspace.list', undefined)
-      hostId = workspaces.find((w) => w.id === workspaceId)?.hostId ?? 'local'
+      const workspace = workspaces.find((w) => w.id === workspaceId)
+      hostId = workspace?.hostId ?? 'local'
+      // An unlisted workspace still sounds as local, but the log shows the host could not be told.
+      if (!workspace) orca.log(`workspace ${workspaceId} is not in workspace.list: treating it as local`)
     }
     const base: Sounds = {}
     for (const t of TYPES) base[t] = String((await orca.settings.get(t)) ?? '')
