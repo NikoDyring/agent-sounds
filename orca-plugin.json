@@ -4,6 +4,7 @@
   "name": "Agent Sounds",
   "version": "0.1.0",
   "description": "Plays a different sound per notification type (question, permission, done, failed) and per host.",
+  "license": "MIT",
   "engines": {
     "orca": ">=1.4.248"
   },
