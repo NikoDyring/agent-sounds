@@ -1,0 +1,61 @@
+{
+  "manifestVersion": 2,
+  "id": "agent-sounds",
+  "name": "Agent Sounds",
+  "version": "0.1.0",
+  "description": "Plays a different sound per notification type (question, permission, done, failed) and per host.",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "capabilities": [
+    { "kind": "agent:read" },
+    { "kind": "workspace:read" },
+    { "kind": "settings:own" }
+  ],
+  "contributes": {
+    "panels": [{ "id": "sounds", "title": "Agent Sounds", "icon": "bell", "entry": "src/panel.tsx", "ui": "components" }],
+    "events": [{ "on": "agent.status.changed" }],
+    "hooks": [{ "event": "agent.tool.before" }],
+    "settings": [
+      {
+        "key": "choice",
+        "title": "Multiple-choice question",
+        "description": "System sound name (macOS: Glass, Ping, Hero, Basso, Funk, Submarine, ...) or a full path to a sound file. Empty uses the default; 'none' is silent.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "permission",
+        "title": "Permission or input needed",
+        "description": "Same format as above.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "done",
+        "title": "Finished",
+        "description": "Same format as above.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "failed",
+        "title": "Finished with an error",
+        "description": "Same format as above.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "hostOverrides",
+        "title": "Per-host overrides (JSON)",
+        "description": "Sounds for specific hosts, by host id (local, ssh:..., runtime:...), e.g. {\"ssh:myserver\": {\"done\": \"Submarine\"}}. The plugin's log names the host id of every notification.",
+        "type": "string",
+        "multiline": true,
+        "default": "{}"
+      }
+    ]
+  }
+}
