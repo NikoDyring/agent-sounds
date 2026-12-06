@@ -1,5 +1,5 @@
 import { assert, test } from 'orca/testing'
-import { classify, soundFor, withOverride } from './worker'
+import { classify, hostOf, soundFor, withOverride } from './worker'
 
 test('sets and removes one host override, dropping a host left empty', () => {
   const one = withOverride('{oops', 'ssh:box', 'done', '/tmp/a.wav')
@@ -31,4 +31,10 @@ test('picks host override, then the setting, then the default', () => {
   // Broken JSON falls back instead of going silent; an empty setting gives a system sound path.
   assert.equal(soundFor('done', 'ssh:box', { done: '/tmp/done.wav' }, '{oops'), '/tmp/done.wav')
   assert.match(soundFor('choice', 'local', {}, '') ?? '', /[\\/]/)
+})
+
+test('reads the host out of an identity workspace id', () => {
+  assert.equal(hostOf('identity:wt2:local:f9d571ab-8e34-4ae2-9e70-b0f23d306814'), 'local')
+  assert.equal(hostOf('identity:wt2:ssh:box:f9d571ab-8e34-4ae2-9e70-b0f23d306814'), 'ssh:box')
+  assert.equal(hostOf('e1675b2f::C:\\Users\\me'), null)
 })

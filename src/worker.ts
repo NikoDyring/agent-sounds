@@ -53,7 +53,14 @@ export function withOverride(hostOverrides: string, hostId: string, type: SoundT
   return JSON.stringify(hosts, null, 2)
 }
 
+/** The host named inside an event's workspace id (`identity:wt2:<host>:<instance>`), or null for another form. */
+export function hostOf(workspaceId: string): string | null {
+  return /^identity:wt2:(.+):[^:]+$/.exec(workspaceId)?.[1] ?? null
+}
+
 export default function activate(orca: OrcaWorkerApi): void {
+  // Hosts notifications came from since start, so the panel can offer ones no listed workspace is on.
+  const seen = new Set<string>()
   // Last sound per terminal, so a repeated status or the prompt behind a question is not a second sound.
   const last = new Map<string, { type: SoundType; at: number }>()
 
@@ -64,13 +71,17 @@ export default function activate(orca: OrcaWorkerApi): void {
     last.set(key, { type, at: now })
 
     let hostId = 'local'
-    if (workspaceId) {
+    // Why hostOf first: events name workspaces by identity key, which workspace.list ids do not match.
+    const named = workspaceId ? hostOf(workspaceId) : 'local'
+    if (named) hostId = named
+    else {
       const { workspaces } = await orca.host.call('workspace.list', undefined)
       const workspace = workspaces.find((w) => w.id === workspaceId)
       hostId = workspace?.hostId ?? 'local'
       // An unlisted workspace still sounds as local, but the log shows the host could not be told.
       if (!workspace) orca.log(`workspace ${workspaceId} is not in workspace.list: treating it as local`)
     }
+    seen.add(hostId)
     const base: Sounds = {}
     for (const t of TYPES) base[t] = String((await orca.settings.get(t)) ?? '')
     const file = soundFor(type, hostId, base, String((await orca.settings.get('hostOverrides')) ?? ''))
@@ -103,7 +114,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     return null
   })
 
-  // Hosts the panel offers: this machine, every host a workspace is on, and any with overrides.
+  // Hosts the panel offers: this machine, every host a workspace is on, any heard from, and any with overrides.
   orca.panels.handle('hosts', async () => {
     const { workspaces } = await orca.host.call('workspace.list', undefined)
     let overridden: string[] = []
@@ -112,7 +123,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     } catch {
       // Unreadable overrides name no hosts.
     }
-    return [...new Set(['local', ...workspaces.map((w) => w.hostId ?? 'local'), ...overridden])]
+    return [...new Set(['local', ...workspaces.map((w) => w.hostId ?? 'local'), ...seen, ...overridden])]
   })
 
   orca.panels.handle('pick', async (input) => {
